@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="es"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>POS Tienda</title><meta name="theme-color" content="#0b3c49">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);--bg:#f3f6f7;--card:#fff;--tx:#1b2b34;--mu:#5b6f77;--pr:#0b3c49;--on:#fff;--ac:#c8651b;--ok:#1f7a6e;--bad:#b8452e;--bd:#d5dee1;color-scheme:light}
+@media(prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#10181c;--card:#1a262c;--tx:#e8eff1;--mu:#93a7ae;--pr:#5fb3c6;--on:#0b1a20;--ac:#f6a85c;--ok:#3fbfae;--bad:#e8826b;--bd:#2f4048;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#10181c;--card:#1a262c;--tx:#e8eff1;--mu:#93a7ae;--pr:#5fb3c6;--on:#0b1a20;--ac:#f6a85c;--ok:#3fbfae;--bad:#e8826b;--bd:#2f4048;color-scheme:dark}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;background:var(--bg);color:var(--tx);font:15px/1.4 Arial,Helvetica,sans-serif}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:9;display:flex;gap:4px;padding:8px;background:var(--bg);border-bottom:1px solid var(--bd)}
+nav button{flex:1;border:0;background:none;color:var(--mu);font:inherit;font-weight:700;font-size:12px;padding:9px 2px;border-radius:9px;position:relative}
+nav button.on{background:var(--pr);color:var(--on)}
+nav i{position:absolute;top:2px;right:4px;background:var(--bad);color:#fff;border-radius:9px;font-style:normal;font-size:10px;padding:0 5px}
+main{max-width:720px;margin:0 auto;padding:10px}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:12px;padding:12px;margin-bottom:10px}
+.seg{display:flex;gap:6px;margin-bottom:10px}
+.seg button,.chip{flex:1;border:1px solid var(--bd);background:var(--card);color:var(--tx);font:inherit;font-weight:700;padding:10px 4px;border-radius:10px}
+.seg button.on,.chip.on{background:var(--pr);color:var(--on);border-color:var(--pr)}
+.chip{flex:none;padding:6px 12px;font-size:13px;margin:0 4px 6px 0}
+.b{border:0;border-radius:10px;padding:11px 14px;font:inherit;font-weight:700;background:var(--pr);color:var(--on)}
+.b.s{padding:7px 10px;font-size:13px}.b.g{background:none;border:1px solid var(--bd);color:var(--tx)}.b.r{background:var(--bad);color:#fff}.b.w{width:100%}
+input{font:inherit;color:var(--tx);background:var(--bg);border:1px solid var(--bd);border-radius:9px;padding:9px;width:100%;box-sizing:border-box}
+label{display:block;font-size:12px;color:var(--mu);margin:6px 0 2px}
+.row{display:flex;align-items:center;gap:8px;justify-content:space-between}
+.mu{color:var(--mu);font-size:13px}.tot{font-size:22px;font-weight:700}
+.list button.it{display:flex;width:100%;justify-content:space-between;text-align:left;border:0;border-bottom:1px solid var(--bd);background:none;color:var(--tx);font:inherit;padding:9px 2px}
+.tag{display:inline-block;border-radius:6px;padding:1px 7px;font-size:11px;font-weight:700;color:#fff}
+.t-open{background:var(--ac)}.t-paid{background:var(--ok)}.t-late{background:var(--bad)}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}.grid .card{margin:0;padding:9px}.grid b{display:block;font-size:15px}
+.qty{display:flex;align-items:center;gap:6px}.qty button{width:30px;height:30px;border-radius:8px;border:1px solid var(--bd);background:var(--card);color:var(--tx);font-size:16px}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:20;overflow:auto;padding:16px}
+.rc{background:var(--card);max-width:380px;margin:0 auto;border-radius:12px;padding:16px}
+.rc table{width:100%;border-collapse:collapse;font-size:13px}.rc td{padding:3px 0;vertical-align:top}.rc .r{text-align:right}
+.rc hr{border:0;border-top:1px dashed var(--mu);margin:8px 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--tx);color:var(--bg);padding:9px 16px;border-radius:20px;z-index:30;font-size:14px}
+textarea{font:13px monospace;width:100%;box-sizing:border-box;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:9px;padding:8px}
+.ban{font-size:12px;color:var(--mu);text-align:center;margin:4px 0 8px}
+@media print{nav,.noprint,body::before{display:none!important}.modal{position:static;background:none;padding:0}main{display:none}}
+</style></head><body>
+<nav id="nav"></nav><main id="app"></main><div id="modal"></div><div id="toast" hidden></div>
+<script src="printer.js"></script>
+<script>
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const r2=n=>Math.round((+n||0)*100)/100;
+const money=n=>"$"+r2(n).toLocaleString("es",{minimumFractionDigits:2,maximumFractionDigits:2});
+const CH={minorista:["Minorista","M"],mayorista:["Mayorista","W"],gestor:["Gestor","G"]};
+const DUE_DAYS=3, LS="pos_v1", NM="pos_nombre";
+let products={},sales={},db=null,mode="local",tab="venta",ch="minorista",cart=[],q="",client="",paidIn="",filt="todos",hfilt="todos",ed={},delId=null,bkText="",impC=false,devs=[],scanning=false,lis=false,pvT=null,modal=null,biz="Mi Tienda";
+try{biz=localStorage.getItem(NM)||biz}catch(e){}
+const paidOf=s=>r2((s.pays||[]).reduce((a,p)=>a+p.a,0)), balOf=s=>r2(s.total-paidOf(s));
+const priceFor=p=>ch==="mayorista"?(p.pw||p.pr):p.pr;
+const dueOf=s=>new Date(new Date(s.t).getTime()+DUE_DAYS*864e5);
+const late=s=>s.ch==="gestor"&&balOf(s)>0.005&&new Date()>dueOf(s);
+const code=s=>CH[s.ch][1]+"-"+s.n;
+const fmtD=d=>new Date(d).toLocaleString("es",{dateStyle:"short",timeStyle:"short"});
+function flash(m){const t=$("#toast");t.textContent=m;t.hidden=false;clearTimeout(flash.h);flash.h=setTimeout(()=>t.hidden=true,2600)}
+function lsSave(){try{localStorage.setItem(LS,JSON.stringify({p:products,s:sales}))}catch(e){}}
+function lsLoad(){try{const d=JSON.parse(localStorage.getItem(LS)||"null");if(d){products=d.p||{};sales=d.s||{}}}catch(e){}}
+async function put(col,obj){const m=col==="products"?products:sales;m[obj.id]=obj;if(db){try{await db.collection(col).doc(obj.id).set(obj)}catch(e){flash("No se pudo guardar: "+(e.code||"error"))}}else lsSave()}
+async function del(col,id){const m=col==="products"?products:sales;delete m[id];if(db){try{await db.collection(col).doc(id).delete()}catch(e){flash("No se pudo borrar")}}else lsSave()}
+
+function checkout(){
+ if(!cart.length)return flash("Agrega productos al carrito");
+ if(ch!=="minorista"&&!client.trim())return flash("Escribe el nombre del "+(ch==="gestor"?"gestor":"cliente"));
+ for(const l of cart){const p=products[l.id];if(p&&l.qty>p.stock)return flash("Stock insuficiente: "+p.name)}
+ const total=r2(cart.reduce((a,l)=>a+l.qty*l.price,0));
+ let pd=paidIn===""?(ch==="gestor"?0:total):+paidIn;
+ pd=Math.min(Math.max(r2(pd),0),total);
+ const n=1+Math.max(0,...Object.values(sales).filter(s=>s.ch===ch).map(s=>s.n));
+ const now=new Date().toISOString();
+ const s={id:CH[ch][1]+Date.now().toString(36),ch,n,t:now,client:client.trim(),total,
+  lines:cart.map(l=>({id:l.id,name:l.name,qty:l.qty,price:l.price})),pays:pd>0?[{t:now,a:pd}]:[]};
+ cart.forEach(l=>{const p=products[l.id];if(p){p.stock-=l.qty;put("products",p)}});
+ put("sales",s);cart=[];client="";paidIn="";modal=s.id;render();
+ if(PS.auto&&window.TP&&PS.printer)printSale(s.id);
+}
+function pay(id){
+ const s=sales[id],el=$("#pay-"+id),a=r2(el&&el.value);
+ if(!s||!(a>0))return flash("Escribe un monto");
+ if(a>balOf(s)+0.005)return flash("El monto supera el saldo");
+ s.pays=(s.pays||[]).concat({t:new Date().toISOString(),a});put("sales",s);
+ flash(balOf(s)<=0.005?"Recibo cerrado: pagado completo":"Pago registrado");render();
+}
+function rtext(s){
+ const L=[biz,"Recibo "+code(s)+" · "+CH[s.ch][0],fmtD(s.t)];
+ if(s.client)L.push((s.ch==="gestor"?"Gestor: ":"Cliente: ")+s.client);
+ L.push("----------------");
+ s.lines.forEach(l=>L.push(l.qty+" x "+l.name+" @ "+money(l.price)+" = "+money(l.qty*l.price)));
+ L.push("----------------","TOTAL: "+money(s.total),"Pagado: "+money(paidOf(s)),"Saldo: "+money(balOf(s)));
+ L.push(balOf(s)>0.005?"ESTADO: ABIERTO"+(s.ch==="gestor"?" (vence "+dueOf(s).toLocaleDateString("es")+")":""):"ESTADO: PAGADO");
+ return L.join("\n");
+}
+async function copyTxt(){const t=$("#rtxt");if(!t)return;try{await navigator.clipboard.writeText(t.value);flash("Recibo copiado")}catch(e){try{t.select();document.execCommand("copy");flash("Recibo copiado")}catch(_){flash("No se pudo copiar")}}}
+
+function renderNav(){
+ const open=Object.values(sales).filter(s=>balOf(s)>0.005).length;
+ const T=[["venta","Vender"],["cobrar","Por cobrar"],["hist","Ventas"],["prod","Productos"],["imp","Impresora"]];
+ $("#nav").innerHTML=T.map(t=>`<button data-act="tab" data-v="${t[0]}" class="${tab===t[0]?"on":""}">${t[1]}${t[0]==="cobrar"&&open?`<i>${open}</i>`:""}</button>`).join("");
+}
+function plist(){
+ const k=q.trim().toLowerCase();
+ const a=Object.values(products).filter(p=>!k||p.name.toLowerCase().includes(k)).sort((x,y)=>x.name.localeCompare(y.name)).slice(0,40);
+ if(!Object.keys(products).length)return `<p class="mu">Aún no hay productos. Agrégalos en la pestaña Productos.</p>`;
+ return a.map(p=>`<button class="it" data-act="add" data-id="${esc(p.id)}"><span>${esc(p.name)}<br><span class="mu">Stock: ${p.stock}</span></span><b>${money(priceFor(p))}</b></button>`).join("")||`<p class="mu">Sin resultados.</p>`;
+}
+function vVenta(){
+ const total=r2(cart.reduce((a,l)=>a+l.qty*l.price,0));
+ const gest=ch==="gestor";
+ return `<div class="seg">${Object.keys(CH).map(k=>`<button data-act="ch" data-v="${k}" class="${ch===k?"on":""}">${CH[k][0]}</button>`).join("")}</div>
+ <div class="ban">${ch==="minorista"?"Venta al detalle · se cobra al momento":ch==="mayorista"?"Venta mayorista · usa el precio mayorista":"Entrega a gestor · el recibo queda ABIERTO hasta que pague"}</div>
+ <div class="card"><input id="q" placeholder="Buscar producto" value="${esc(q)}" autocomplete="off"><div class="list" id="plist" style="margin-top:6px;max-height:230px;overflow:auto">${plist()}</div></div>
+ <div class="card"><b>Carrito</b>${cart.length?cart.map((l,i)=>`<div class="row" style="padding:8px 0;border-bottom:1px solid var(--bd)"><div style="flex:1">${esc(l.name)}<br><input data-in="price" data-i="${i}" type="number" inputmode="decimal" step="0.01" value="${l.price}" style="width:90px;padding:5px"></div><div class="qty"><button data-act="dec" data-i="${i}">−</button><b>${l.qty}</b><button data-act="inc" data-i="${i}">+</button></div><b style="min-width:70px;text-align:right">${money(l.qty*l.price)}</b></div>`).join(""):`<p class="mu">Toca un producto para agregarlo.</p>`}
+ <div class="row" style="margin-top:10px"><span>Total</span><span class="tot">${money(total)}</span></div>
+ ${ch!=="minorista"?`<label>${gest?"Nombre del gestor":"Nombre del cliente"}</label><input id="cl" value="${esc(client)}" placeholder="Obligatorio">`:`<label>Cliente (opcional)</label><input id="cl" value="${esc(client)}">`}
+ <label>${gest?"Pago inicial (déjalo vacío si no pagó nada)":"Monto pagado (vacío = pago completo)"}</label><input id="pd" type="number" inputmode="decimal" step="0.01" value="${esc(paidIn)}">
+ <button class="b w" style="margin-top:12px" data-act="checkout">${gest?"Emitir recibo abierto":"Cobrar y emitir recibo"}</button></div>`;
+}
+function openCard(s){
+ const b=balOf(s);
+ return `<div class="card"><div class="row"><b>${code(s)} · ${esc(s.client||"Sin nombre")}</b>${late(s)?`<span class="tag t-late">VENCIDO</span>`:`<span class="tag t-open">ABIERTO</span>`}</div>
+ <div class="mu">${CH[s.ch][0]} · ${fmtD(s.t)}${s.ch==="gestor"?" · vence "+dueOf(s).toLocaleDateString("es"):""}</div>
+ <div class="row" style="margin:6px 0"><span>Total ${money(s.total)}</span><span>Pagado ${money(paidOf(s))}</span><b>Saldo ${money(b)}</b></div>
+ <div class="row"><input id="pay-${s.id}" type="number" inputmode="decimal" step="0.01" placeholder="Monto a pagar" value="${b}"><button class="b s" data-act="pay" data-id="${s.id}">Pagar</button><button class="b s g" data-act="view" data-id="${s.id}">Recibo</button></div></div>`;
+}
+function vCobrar(){
+ const all=Object.values(sales).filter(s=>balOf(s)>0.005);
+ const a=all.filter(s=>filt==="todos"||s.ch===filt).sort((x,y)=>x.t<y.t?-1:1);
+ const sum=a.reduce((t,s)=>t+balOf(s),0),lt=a.filter(late).reduce((t,s)=>t+balOf(s),0);
+ return `<div>${["todos",...Object.keys(CH)].map(k=>`<button class="chip ${filt===k?"on":""}" data-act="filt" data-v="${k}">${k==="todos"?"Todos":CH[k][0]}</button>`).join("")}</div>
+ <div class="grid" style="margin-bottom:10px"><div class="card"><span class="mu">Por cobrar</span><b>${money(sum)}</b></div><div class="card"><span class="mu">Vencido</span><b style="color:var(--bad)">${money(lt)}</b></div><div class="card"><span class="mu">Recibos</span><b>${a.length}</b></div></div>
+ ${a.map(openCard).join("")||`<p class="mu">No hay recibos abiertos.</p>`}`;
+}
+function vHist(){
+ const all=Object.values(sales),stat=k=>{const a=all.filter(s=>s.ch===k);return{n:a.length,t:a.reduce((x,s)=>x+s.total,0),c:a.reduce((x,s)=>x+paidOf(s),0)}};
+ const a=all.filter(s=>hfilt==="todos"||s.ch===hfilt).sort((x,y)=>x.t<y.t?1:-1).slice(0,100);
+ return `<div class="grid" style="margin-bottom:10px">${Object.keys(CH).map(k=>{const s=stat(k);return `<div class="card"><span class="mu">${CH[k][0]} (${s.n})</span><b>${money(s.t)}</b><span class="mu">Cobrado ${money(s.c)}</span></div>`}).join("")}</div>
+ <div>${["todos",...Object.keys(CH)].map(k=>`<button class="chip ${hfilt===k?"on":""}" data-act="hfilt" data-v="${k}">${k==="todos"?"Todos":CH[k][0]}</button>`).join("")}</div>
+ ${a.map(s=>`<button class="card row" style="width:100%;text-align:left;color:var(--tx);font:inherit" data-act="view" data-id="${s.id}"><span><b>${code(s)}</b> ${esc(s.client)}<br><span class="mu">${CH[s.ch][0]} · ${fmtD(s.t)}</span></span><span style="text-align:right"><b>${money(s.total)}</b><br><span class="tag ${balOf(s)>0.005?"t-open":"t-paid"}">${balOf(s)>0.005?"ABIERTO":"PAGADO"}</span></span></button>`).join("")||`<p class="mu">Aún no hay ventas.</p>`}`;
+}
+function vProd(){
+ const a=Object.values(products).sort((x,y)=>x.name.localeCompare(y.name));
+ const f=(k,l,t)=>`<div><label>${l}</label><input data-ed="${k}" type="${t||"number"}" ${t?"":'inputmode="decimal" step="0.01"'} value="${esc(ed[k]==null?"":ed[k])}"></div>`;
+ return `<div class="card"><label>Nombre del negocio (sale en el recibo)</label><input id="biz" value="${esc(biz)}"></div>
+ <div class="card"><b>${ed.id?"Editar producto":"Nuevo producto"}</b>${f("name","Nombre","text")}
+ <div class="grid" style="gap:6px">${f("cost","Costo")}${f("pr","Precio minorista")}${f("pw","Precio mayorista")}</div>${f("stock","Stock (cantidad)")}
+ <div class="row" style="margin-top:10px"><button class="b" style="flex:1" data-act="saveP">Guardar</button>${ed.id?`<button class="b g" data-act="cancelP">Cancelar</button>`:""}</div></div>
+ ${a.map(p=>`<div class="card row"><span><b>${esc(p.name)}</b><br><span class="mu">Costo ${money(p.cost)} · Min ${money(p.pr)} · May ${money(p.pw||p.pr)} · Stock ${p.stock}</span></span><span style="display:flex;gap:6px"><button class="b s g" data-act="editP" data-id="${esc(p.id)}">Editar</button><button class="b s ${delId===p.id?"r":"g"}" data-act="delP" data-id="${esc(p.id)}">${delId===p.id?"¿Seguro?":"Borrar"}</button></span></div>`).join("")}
+ <div class="card"><b>Respaldo de datos</b><p class="mu">Exporta para guardar una copia. Importa para recuperar o pasar los datos a otro teléfono.</p>
+ <textarea id="bk" rows="4" style="width:100%;box-sizing:border-box;font:12px monospace;background:var(--bg);color:var(--tx);border:1px solid var(--bd);border-radius:9px;padding:8px">${esc(bkText)}</textarea>
+ <div class="row" style="margin-top:8px"><button class="b" style="flex:1" data-act="exp">Exportar</button><button class="b g" style="flex:1" data-act="imp">Importar</button></div></div>`;
+}
+
+// ===== Impresión y formato del recibo =====
+const DEFTPL=["{logo}","[c][b][g]{negocio}","[c]Tel: 000-0000","[c]Dirección de tu negocio","{linea}","Recibo {recibo} - {canal}","{fecha}","{cliente_linea}","{linea}","{items}","{linea}","[b][g]TOTAL: {total}","Pagado: {pagado}","Saldo: {saldo}","[c][b]{estado}","{vence_linea}","{linea}","[c]Gracias por su compra"].join("\n");
+let PS={paper:58,fs:22,logo:null,logoPct:60,tpl:DEFTPL,printer:null,auto:false};
+function loadPS(){try{const d=JSON.parse(localStorage.getItem("pos_print")||"null");if(d)PS={...PS,...d}}catch(e){}}
+function savePS(){try{localStorage.setItem("pos_print",JSON.stringify(PS))}catch(e){flash("No se pudo guardar el logo (muy pesado)")}}
+function tplLines(s){
+ const open=balOf(s)>0.005;
+ const V={negocio:biz,recibo:code(s),canal:CH[s.ch][0],fecha:fmtD(s.t),cliente:s.client||"",cliente_linea:s.client?((s.ch==="gestor"?"Gestor: ":"Cliente: ")+s.client):"",total:money(s.total),pagado:money(paidOf(s)),saldo:money(balOf(s)),estado:open?"ABIERTO":"PAGADO",vence_linea:(open&&s.ch==="gestor")?"Vence: "+dueOf(s).toLocaleDateString("es"):""};
+ const out=[];
+ for(const raw of PS.tpl.split("\n")){
+  let t=raw,al="l",b=false,g=false,m;
+  while((m=t.match(/^\[(c|r|l|b|g)\]/))){const k=m[1];if(k==="b")b=true;else if(k==="g")g=true;else al=k;t=t.slice(m[0].length)}
+  const tt=t.trim();
+  if(tt==="{logo}"){out.push({k:"logo"});continue}
+  if(tt==="{linea}"){out.push({k:"sep"});continue}
+  if(tt==="{items}"){s.lines.forEach(l=>out.push({k:"item",l:l.qty+" x "+l.name,r:money(l.qty*l.price),b,g}));continue}
+  if(tt==="{pagos}"){(s.pays||[]).forEach(p=>out.push({k:"item",l:"Pago "+fmtD(p.t),r:money(p.a),b,g}));continue}
+  const hv=/\{\w+\}/.test(t);
+  const txt=t.replace(/\{(\w+)\}/g,(_,k)=>k in V?V[k]:"{"+k+"}");
+  if(hv&&!txt.trim())continue;
+  out.push({k:"text",t:txt,al,b,g});
+ }
+ return out;
+}
+function wrap(m,t,w){const out=[];for(const para of String(t).split("\n")){let cur="";for(const word of para.split(" ")){const test=cur?cur+" "+word:word;if(m.measureText(test).width>w&&cur){out.push(cur);cur=word}else cur=test}out.push(cur)}return out}
+async function buildCanvas(s){
+ const W=PS.paper===80?576:384,pad=8,fs=+PS.fs||22,L=tplLines(s);
+ const m=document.createElement("canvas").getContext("2d");
+ const sz=g=>Math.round(g?fs*1.5:fs),font=(b,g)=>(b?"bold ":"")+sz(g)+"px Arial, Helvetica, sans-serif";
+ let img=null;
+ if(PS.logo&&L.some(o=>o.k==="logo"))img=await new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=()=>r(null);i.src=PS.logo});
+ const rows=[];let y=pad;
+ for(const o of L){
+  if(o.k==="sep"){rows.push({o,y,h:fs*0.8});y+=fs*0.8}
+  else if(o.k==="logo"){if(!img)continue;const w=W*PS.logoPct/100,h=w*img.height/img.width;rows.push({o,y,w,h});y+=h+6}
+  else{m.font=font(o.b,o.g);const lh=sz(o.g)*1.25;let rw=0;if(o.k==="item")rw=m.measureText(o.r).width+10;
+   const lines=wrap(m,o.k==="item"?o.l:o.t,W-2*pad-rw);rows.push({o,y,lines,lh});y+=lines.length*lh}
+ }
+ const H=Math.ceil(y+pad+20),cv=document.createElement("canvas");cv.width=W;cv.height=H;
+ const x=cv.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,W,H);x.fillStyle="#000";x.textBaseline="top";
+ for(const r of rows){const o=r.o;
+  if(o.k==="sep"){x.save();x.setLineDash([6,4]);x.lineWidth=2;x.beginPath();x.moveTo(pad,r.y+r.h/2);x.lineTo(W-pad,r.y+r.h/2);x.stroke();x.restore()}
+  else if(o.k==="logo")x.drawImage(img,(W-r.w)/2,r.y,r.w,r.h);
+  else{x.font=font(o.b,o.g);
+   r.lines.forEach((ln,i)=>{const yy=r.y+i*r.lh;
+    if(o.k==="item"){x.textAlign="left";x.fillText(ln,pad,yy);if(i===0){x.textAlign="right";x.fillText(o.r,W-pad,yy)}}
+    else if(o.al==="c"){x.textAlign="center";x.fillText(ln,W/2,yy)}
+    else if(o.al==="r"){x.textAlign="right";x.fillText(ln,W-pad,yy)}
+    else{x.textAlign="left";x.fillText(ln,pad,yy)}})}
+ }
+ const d=x.getImageData(0,0,W,H),a=d.data;
+ for(let i=0;i<a.length;i+=4){const v=(a[i]*0.3+a[i+1]*0.59+a[i+2]*0.11)<170?0:255;a[i]=a[i+1]=a[i+2]=v;a[i+3]=255}
+ x.putImageData(d,0,0);return cv;
+}
+function sample(){const v=Object.values(sales).sort((a,b)=>a.t<b.t?1:-1)[0];return v||{id:"x",ch:"gestor",n:1,t:new Date().toISOString(),client:"Cliente Ejemplo",total:150,lines:[{name:"Ventilador de pie",qty:2,price:45},{name:"Licuadora",qty:1,price:60}],pays:[{t:new Date().toISOString(),a:50}]}}
+async function updPreview(){const el=$("#prev");if(!el)return;try{el.src=(await buildCanvas(sample())).toDataURL()}catch(e){}}
+function schedPrev(){clearTimeout(pvT);pvT=setTimeout(updPreview,350)}
+async function ensureConn(){
+ const TP=window.TP;if(!TP)throw new Error("Solo funciona en la app instalada (APK)");
+ if(!PS.printer)throw new Error("Primero elige una impresora en la pestaña Impresora");
+ if(!(await TP.isConnected())){const d=await TP.connect({address:PS.printer.address});if(!d)throw new Error("No se pudo conectar. Enciende la impresora y acércala")}
+ return TP;
+}
+async function printCanvas(cv){const TP=await ensureConn();await TP.begin().dpi(200).limitWidth(PS.paper===80?75:50).align("center").image(cv.toDataURL("image/png")).text("\n\n\n").cutPaper().write()}
+async function printSale(id){try{flash("Imprimiendo…");await printCanvas(await buildCanvas(sales[id]));flash("Recibo enviado a la impresora")}catch(e){flash(e.message||"Error al imprimir")}}
+async function printTest(){try{flash("Imprimiendo prueba…");await printCanvas(await buildCanvas(sample()));flash("Prueba enviada")}catch(e){flash(e.message||"Error al imprimir")}}
+async function scan(){
+ const TP=window.TP;if(!TP)return flash("Solo funciona en la app instalada (APK)");
+ try{if(!lis){lis=true;await TP.addListener("discoverDevices",d=>{devs=Array.isArray(d)?d:((d&&d.devices)||[]);render()})}
+  devs=[];scanning=true;render();await TP.startScan();
+  setTimeout(async()=>{try{await TP.stopScan()}catch(e){}scanning=false;render()},8000);
+ }catch(e){scanning=false;flash("Error al buscar: "+(e.message||""));render()}
+}
+async function pick(i){const d=devs[i];if(!d)return;try{flash("Conectando…");const r=await window.TP.connect({address:d.address});if(!r)return flash("No se pudo conectar");PS.printer={name:d.name||"Impresora",address:d.address};savePS();flash("Impresora conectada");render()}catch(e){flash("Error: "+(e.message||""))}}
+function loadLogo(file){if(!file)return;const fr=new FileReader();fr.onload=()=>{const i=new Image();i.onload=()=>{const mw=Math.min(i.width,576),c=document.createElement("canvas");c.width=mw;c.height=Math.round(i.height*mw/i.width);const x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(i,0,0,c.width,c.height);PS.logo=c.toDataURL("image/png");savePS();render();flash("Logo cargado")};i.src=fr.result};fr.readAsDataURL(file)}
+function vImp(){
+ const warn=window.TP?"":`<p class="mu" style="color:var(--bad)">La impresión Bluetooth solo funciona en la app instalada (APK). Aquí puedes editar el formato y ver la vista previa.</p>`;
+ return `${warn}<div class="card"><b>Impresora</b><p class="mu">${PS.printer?esc(PS.printer.name)+" · "+esc(PS.printer.address):"Ninguna seleccionada"}</p>
+ <div class="row"><button class="b" style="flex:1" data-act="scan">${scanning?"Buscando…":"Buscar impresoras"}</button><button class="b g" data-act="test">Imprimir prueba</button></div>
+ ${devs.map((d,i)=>`<button class="card" style="width:100%;text-align:left;margin:6px 0 0;color:var(--tx);font:inherit" data-act="pick" data-i="${i}"><b>${esc(d.name||"Sin nombre")}</b><br><span class="mu">${esc(d.address)}</span></button>`).join("")}</div>
+ <div class="card"><b>Papel y letra</b><div class="seg" style="margin:8px 0 0"><button data-act="paper" data-v="58" class="${PS.paper===58?"on":""}">58 mm</button><button data-act="paper" data-v="80" class="${PS.paper===80?"on":""}">80 mm</button></div>
+ <label>Tamaño de letra (${PS.fs})</label><input type="range" min="16" max="32" value="${PS.fs}" data-ps="fs">
+ <label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" style="width:auto" data-ps="auto" ${PS.auto?"checked":""}> Imprimir automáticamente al emitir el recibo</label></div>
+ <div class="card"><b>Logo</b><input type="file" accept="image/*" id="lg" style="margin-top:6px">
+ <label>Tamaño del logo (${PS.logoPct}% del ancho)</label><input type="range" min="20" max="100" value="${PS.logoPct}" data-ps="logoPct">
+ ${PS.logo?`<button class="b s g" style="margin-top:8px" data-act="nologo">Quitar logo</button>`:""}<p class="mu">Mejor un logo negro sobre fondo blanco. Se imprime en un solo color.</p></div>
+ <div class="card"><b>Formato del recibo</b><p class="mu">Cada línea puede empezar con [c] centrar, [r] derecha, [b] negrita, [g] letra grande (se pueden combinar).<br>Datos: {negocio} {recibo} {canal} {fecha} {cliente_linea} {total} {pagado} {saldo} {estado} {vence_linea}<br>Bloques: {logo} {linea} {items} {pagos}<br>Escribe tu dirección, teléfono y mensajes como texto normal.</p>
+ <textarea id="tpl" rows="14">${esc(PS.tpl)}</textarea><button class="b s g" style="margin-top:8px" data-act="rtpl">Restablecer formato</button></div>
+ <div class="card"><b>Vista previa</b><div style="background:#fff;padding:4px;margin-top:8px;overflow:auto"><img id="prev" alt="" style="max-width:100%"></div></div>`;
+}
+function vModal(){
+ const s=sales[modal];if(!s)return "";
+ const op=balOf(s)>0.005;
+ return `<div class="modal" data-act="close"><div class="rc" data-stop="1"><div style="text-align:center"><b style="font-size:17px">${esc(biz)}</b><br><span class="mu">Recibo ${code(s)} · ${CH[s.ch][0]}<br>${fmtD(s.t)}</span></div>
+ ${s.client?`<p style="margin:8px 0 0"><span class="mu">${s.ch==="gestor"?"Gestor":"Cliente"}:</span> <b>${esc(s.client)}</b></p>`:""}<hr>
+ <table>${s.lines.map(l=>`<tr><td>${l.qty} × ${esc(l.name)}</td><td class="r">${money(l.qty*l.price)}</td></tr>`).join("")}</table><hr>
+ <table><tr><td><b>TOTAL</b></td><td class="r"><b>${money(s.total)}</b></td></tr><tr><td>Pagado</td><td class="r">${money(paidOf(s))}</td></tr><tr><td>Saldo</td><td class="r">${money(balOf(s))}</td></tr></table>
+ ${(s.pays||[]).length>1?`<hr><div class="mu">Pagos:</div><table>${s.pays.map(p=>`<tr><td>${fmtD(p.t)}</td><td class="r">${money(p.a)}</td></tr>`).join("")}</table>`:""}
+ <p style="text-align:center;margin:10px 0 0"><span class="tag ${op?"t-open":"t-paid"}">${op?"ABIERTO":"PAGADO"}</span>${op&&s.ch==="gestor"?`<br><span class="mu">Vence ${dueOf(s).toLocaleDateString("es")}</span>`:""}</p>
+ <textarea id="rtxt" readonly style="position:absolute;left:-9999px">${esc(rtext(s))}</textarea>
+ <div class="row noprint" style="margin-top:12px"><button class="b" style="flex:1" data-act="copy">Copiar recibo</button><button class="b g" data-act="close">Cerrar</button></div>
+ <button class="b w noprint" style="margin-top:8px" data-act="print" data-id="${s.id}">Imprimir en impresora Bluetooth</button></div></div>`;
+}
+function render(){
+ const ae=document.activeElement,id=ae&&ae.id,ss=ae&&ae.selectionStart;
+ renderNav();
+ const v={venta:vVenta,cobrar:vCobrar,hist:vHist,prod:vProd,imp:vImp}[tab]();
+ $("#app").innerHTML=v+`<p class="ban">${mode==="shared"?"Datos sincronizados entre dispositivos":"Datos guardados solo en este teléfono. Haz respaldos desde Productos"}</p>`;
+ $("#modal").innerHTML=modal?vModal():"";
+ if(tab==="imp")updPreview();
+ if(id){const e=document.getElementById(id);if(e){e.focus();try{e.setSelectionRange(ss,ss)}catch(_){}}}
+}
+document.addEventListener("click",e=>{
+ const el=e.target.closest("[data-act]");if(!el)return;
+ if(el.dataset.act==="close"&&e.target.closest("[data-stop]")&&!e.target.closest("button"))return;
+ const a=el.dataset.act,v=el.dataset.v,id=el.dataset.id,i=+el.dataset.i;
+ if(a==="tab"){tab=v;delId=null}
+ else if(a==="ch"){ch=v;cart.forEach(l=>{const p=products[l.id];if(p)l.price=priceFor(p)})}
+ else if(a==="add"){const p=products[id];if(!p)return;const l=cart.find(x=>x.id===id);if(l){if(l.qty<p.stock)l.qty++;else flash("No hay más stock")}else if(p.stock>0)cart.push({id,name:p.name,qty:1,price:priceFor(p)});else flash("Sin stock")}
+ else if(a==="inc"){const l=cart[i],p=products[l.id];if(!p||l.qty<p.stock)l.qty++;else flash("No hay más stock")}
+ else if(a==="dec"){cart[i].qty--;if(cart[i].qty<1)cart.splice(i,1)}
+ else if(a==="checkout")return checkout();
+ else if(a==="pay")return pay(id);
+ else if(a==="view")modal=id;
+ else if(a==="close")modal=null;
+ else if(a==="copy")return copyTxt();
+ else if(a==="filt")filt=v;else if(a==="hfilt")hfilt=v;
+ else if(a==="editP"){ed={...products[id]};delId=null}
+ else if(a==="cancelP")ed={};
+ else if(a==="print")return printSale(id);
+ else if(a==="scan")return scan();
+ else if(a==="test")return printTest();
+ else if(a==="pick")return pick(i);
+ else if(a==="paper"){PS.paper=+v;savePS()}
+ else if(a==="nologo"){PS.logo=null;savePS()}
+ else if(a==="rtpl"){PS.tpl=DEFTPL;savePS()}
+ else if(a==="exp"){bkText=JSON.stringify({p:products,s:sales});if(navigator.clipboard)navigator.clipboard.writeText(bkText).then(()=>flash("Respaldo copiado. Guárdalo en un lugar seguro"),()=>flash("Copia el texto del recuadro"));else flash("Copia el texto del recuadro")}
+ else if(a==="imp"){try{const d=JSON.parse(bkText);if(!d.p||!d.s)throw 0;if(!impC){impC=true;return flash("Esto reemplaza TODOS los datos. Toca de nuevo para confirmar")}products=d.p;sales=d.s;lsSave();impC=false;bkText="";flash("Datos importados")}catch(_){impC=false;return flash("El texto no es un respaldo válido")}}
+ else if(a==="delP"){if(delId===id){del("products",id);delId=null}else delId=id}
+ else if(a==="saveP"){
+  const n=(ed.name||"").trim(),pr=r2(ed.pr);
+  if(!n||!(pr>0))return flash("Falta el nombre o el precio minorista");
+  const p={id:ed.id||"p"+Date.now().toString(36),name:n,cost:r2(ed.cost),pr,pw:r2(ed.pw)||pr,stock:Math.max(0,Math.floor(+ed.stock||0))};
+  put("products",p);ed={};flash("Producto guardado")}
+ render();
+});
+document.addEventListener("input",e=>{
+ const t=e.target;
+ if(t.id==="q"){q=t.value;$("#plist").innerHTML=plist()}
+ else if(t.id==="cl")client=t.value;
+ else if(t.id==="pd")paidIn=t.value;
+ else if(t.id==="bk")bkText=t.value;
+ else if(t.id==="tpl"){PS.tpl=t.value;savePS();schedPrev()}
+ else if(t.dataset.ps){PS[t.dataset.ps]=t.type==="checkbox"?t.checked:(t.type==="range"?+t.value:t.value);savePS();schedPrev()}
+ else if(t.id==="biz"){biz=t.value;try{localStorage.setItem(NM,biz)}catch(_){}}
+ else if(t.dataset.ed)ed[t.dataset.ed]=t.value;
+});
+document.addEventListener("change",e=>{
+ const t=e.target;
+ if(t.id==="lg")return loadLogo(t.files[0]);
+ if(t.dataset.ps&&t.type==="range")return render();
+ if(t.dataset.in==="price"){const l=cart[+t.dataset.i];if(l){l.price=r2(t.value);render()}}
+});
+function init(){lsLoad();loadPS();render()}
+init();
+</script></body></html>
